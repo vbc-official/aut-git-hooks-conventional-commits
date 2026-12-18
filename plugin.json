@@ -1,0 +1,17 @@
+{
+  "name": "aut-git-hooks-conventional-commits",
+  "displayName": "Pre-Commit Hooks, Conventional Commits, and Automated Changelogs (Cấu hình Pre-Commit Hook, Conventional Commits và tạo Changelog tự động)",
+  "version": "1.0.0",
+  "author": {
+    "name": "Vietnam Enterprise Community Development Co., Ltd. (VBC)",
+    "url": "https://github.com/vbc-official"
+  },
+  "repository": "https://github.com/vbc-official/aut-git-hooks-conventional-commits",
+  "homepage": "https://github.com/vbc-official",
+  "description": "Pre-Commit Hooks, Conventional Commits, and Automated Changelogs | Cấu hình Pre-Commit Hook, Conventional Commits và tạo Changelog tự động - Thiết lập Git hook cục bộ tốc độ cao",
+  "logo": "assets/icon.svg",
+  "suggestedPrompts": [
+    "Apply aut-git-hooks-conventional-commits (Cấu hình Pre-Commit Hook, Conventional Commits và tạo Changelog tự động) to my current task",
+    "Validate inputs and checklist for aut-git-hooks-conventional-commits"
+  ]
+}

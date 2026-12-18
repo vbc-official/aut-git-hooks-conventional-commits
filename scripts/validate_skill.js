@@ -1,0 +1,143 @@
+#!/usr/bin/env node
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+
+const SKILL_SPEC = {
+  "id": "231",
+  "slug": "aut-git-hooks-conventional-commits",
+  "title": "Pre-Commit Hooks, Conventional Commits, and Automated Changelogs",
+  "description": "Configures fast local Git hooks, commitlint Conventional Commits enforcement, secret scanning, and automated semantic-release or git-cliff changelog generation across repositories.",
+  "category": "Workflow Automation & Scripting",
+  "language": "en",
+  "nd30Compliant": false,
+  "inputsRequired": [
+    {
+      "field": "Repository Stack & Language",
+      "detail": "Primary languages (Node/TS, Python, Go, Rust, or polyglot) and existing package manager."
+    },
+    {
+      "field": "Hook Runner Preference",
+      "detail": "Tool choice: `husky` + `lint-staged` (JS/TS), `pre-commit` (Python/polyglot), or `lefthook` (single Go binary)."
+    },
+    {
+      "field": "Commit & Versioning Convention",
+      "detail": "Conventional Commits scopes, SemVer policy (`0.x` vs `1.x`), and changelog grouping rules."
+    },
+    {
+      "field": "CI Provider",
+      "detail": "GitHub Actions, GitLab CI, or Bitbucket Pipelines for server-side enforcement and release tagging."
+    }
+  ],
+  "workflowSteps": [
+    {
+      "stepTitle": "Install and Configure Hook Runner",
+      "actions": [
+        "Initialize `lefthook.yml`, `.pre-commit-config.yaml`, or `husky` + `lint-staged` in the repository root.",
+        "Configure `pre-commit` to run formatters/linters strictly against staged files and abort on unformatted diffs."
+      ]
+    },
+    {
+      "stepTitle": "Add Secret Scanning and Hygiene Checks",
+      "actions": [
+        "Add `gitleaks protect --staged` or `detect-secrets` to block credentials, private keys, and `.env` files.",
+        "Include basic hygiene checks: trailing whitespace, large file size limit (e.g., > 5MB), and merge conflict markers."
+      ]
+    },
+    {
+      "stepTitle": "Enforce Conventional Commits on commit-msg",
+      "actions": [
+        "Wire `commitlint` or a `commit-msg` regex/CLI check enforcing `^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\\([a-z0-9-]+\\))?!?: .+`.",
+        "Document allowed commit types and scopes in `CONTRIBUTING.md`."
+      ]
+    },
+    {
+      "stepTitle": "Automate Changelog and Release Tagging",
+      "actions": [
+        "Configure `git-cliff` (`cliff.toml`), `release-please`, or `semantic-release` to map `feat` -> minor, `fix` -> patch, and `BREAKING CHANGE` / `!:` -> major.",
+        "Add a CI workflow that validates commit messages on PRs and opens/updates a release PR or tag on merge to `main`."
+      ]
+    },
+    {
+      "stepTitle": "Verify Developer Onboarding Flow",
+      "actions": [
+        "Test a fresh clone or hook install command (`lefthook install` / `pre-commit install`) and confirm hooks activate automatically.",
+        "Test both a failing commit (secret or bad message) and a passing commit + dry-run changelog generation."
+      ]
+    }
+  ],
+  "rules": [
+    "Conventional Commit format: `<type>[optional scope][!]: <description>` (imperative mood, lowercase description, <= 72 chars header).",
+    "SemVer mapping: `fix:` -> `PATCH`, `feat:` -> `MINOR`, `BREAKING CHANGE:` or `!:` -> `MAJOR`.",
+    "Bypass policy: local `--no-verify` is allowed for WIP commits only if CI enforces commitlint on PR merge/squash.",
+    "Staged-only rule: never run `prettier --write .` on the whole repo inside `pre-commit` without re-staging or scoping to staged files."
+  ],
+  "pitfalls": [
+    "Running `eslint` or `pytest` across the entire repo on every commit, causing developers to disable hooks with `--no-verify`.",
+    "Forgetting to handle squash-merge PR titles in GitHub Actions, resulting in `Merge pull request #123` breaking changelog generation.",
+    "Allowing auto-fixers in `pre-commit` to modify files without failing or re-staging, leaving unstaged fixes out of the commit."
+  ],
+  "checklist": [
+    "Declarative hook config (`lefthook.yml`, `.pre-commit-config.yaml`, or `.husky/`).",
+    "Staged-file linter/formatter + secret-scanning hook enabled.",
+    "`commit-msg` Conventional Commits validation locally and in CI.",
+    "Automated changelog config (`cliff.toml` or release workflow) tested with a dry run."
+  ]
+};
+
+function buildTemplate() {
+  const tpl = {};
+  for (const item of SKILL_SPEC.inputsRequired) {
+    tpl[item.field] = "";
+  }
+  return tpl;
+}
+
+function validateInput(payload) {
+  const present = [];
+  const missing = [];
+  for (const item of SKILL_SPEC.inputsRequired) {
+    const val = payload[item.field];
+    if (val === undefined || val === null || String(val).trim() === "") missing.push(item.field);
+    else present.push(item.field);
+  }
+  const total = SKILL_SPEC.inputsRequired.length;
+  const score = total > 0 ? Math.round((present.length / total) * 1000) / 10 : 100;
+  return { slug: SKILL_SPEC.slug, ready: missing.length === 0, readinessPercent: score, presentFields: present, missingFields: missing };
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  const tplIdx = args.indexOf("--template");
+  if (tplIdx !== -1 && args[tplIdx + 1]) {
+    const target = path.resolve(args[tplIdx + 1]);
+    fs.writeFileSync(target, JSON.stringify(buildTemplate(), null, 2) + "\n", "utf8");
+    console.log("Created template:", target);
+    return;
+  }
+  const valIdx = args.indexOf("--validate");
+  if (valIdx !== -1 && args[valIdx + 1]) {
+    const result = validateInput(JSON.parse(fs.readFileSync(path.resolve(args[valIdx + 1]), "utf8")));
+    console.log(JSON.stringify(result, null, 2));
+    if (!result.ready) process.exitCode = 2;
+    return;
+  }
+  if (args.includes("--checklist")) {
+    SKILL_SPEC.checklist.forEach((item, i) => console.log(`${i + 1}. [ ] ${item}`));
+    return;
+  }
+  console.log(JSON.stringify({
+    id: SKILL_SPEC.id,
+    slug: SKILL_SPEC.slug,
+    title: SKILL_SPEC.title,
+    category: SKILL_SPEC.category,
+    requiredFields: SKILL_SPEC.inputsRequired.map((x) => x.field),
+  }, null, 2));
+}
+
+if (require.main === module) {
+  main();
+}
+
+module.exports = { SKILL_SPEC, buildTemplate, validateInput };
